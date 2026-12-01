@@ -59,6 +59,10 @@ func modelIcon(catalogID, modelID string) string {
 			return f.icon
 		}
 	}
+	// Kimi Code's bare ids; the separator keeps k3s and k30b out.
+	if id == "k3" || strings.HasPrefix(id, "k3-") || strings.HasPrefix(id, "k3.") {
+		return "kimi"
+	}
 	return ""
 }
 

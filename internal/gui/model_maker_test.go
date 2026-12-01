@@ -27,12 +27,16 @@ func TestProviderModelsSayTheirMaker(t *testing.T) {
 		{ID: "Qwen3.8-Max"},
 		{ID: "glm-plan", Name: "GLM-5.3"},
 		{ID: "llama-4-maverick"},
+		{ID: "k3"}, {ID: "k3-256k"}, {ID: "k3.1-pro"}, {ID: "k3.1-pro-highspeed"},
+		{ID: "k3s"}, {ID: "LLM360/K2-Think"},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{
 		"gpt-6.1": "openai", "claude-opus-5-5": "claude-color", "us.anthropic.claude-sonnet-4-5-20250929-v1:0": "claude-color",
 		"deepseek/deepseek-v4.1": "deepseek-color", "Qwen3.8-Max": "qwen-color", "glm-plan": "zhipu-color", "llama-4-maverick": "",
+		"k3": "kimi", "k3-256k": "kimi", "k3.1-pro": "kimi", "k3.1-pro-highspeed": "kimi",
+		"k3s": "", "LLM360/K2-Think": "",
 	}
 	got := map[string]string{}
 	for _, m := range providerInfo(p, nil).Models {
@@ -54,9 +58,11 @@ func TestAgentModelsSayTheirMaker(t *testing.T) {
 	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	ids := []string{"gpt-6.1", "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "glm-plan", "llama-4-maverick"}
+	ids := []string{"gpt-6.1", "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "glm-plan", "llama-4-maverick",
+		"k3", "k3-256k", "k3.1-pro", "k3.1-pro-highspeed", "k3s", "LLM360/K2-Think"}
 	if err := catalog.SaveLive("relay", "https://relay.example/v1", []catalog.Model{
 		{ID: ids[0]}, {ID: ids[1], Name: "Claude Sonnet 4.5"}, {ID: ids[2], Name: "GLM-5.3"}, {ID: ids[3]},
+		{ID: ids[4]}, {ID: ids[5]}, {ID: ids[6]}, {ID: ids[7]}, {ID: ids[8]}, {ID: ids[9]},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +82,9 @@ func TestAgentModelsSayTheirMaker(t *testing.T) {
 	for _, m := range agentModelList(a) {
 		got[m.ID] = m.Maker
 	}
-	want := map[string]string{"relay/gpt-6.1": "openai", "relay/" + ids[1]: "claude-color", "relay/glm-plan": "zhipu-color", "relay/llama-4-maverick": ""}
+	want := map[string]string{"relay/gpt-6.1": "openai", "relay/" + ids[1]: "claude-color", "relay/glm-plan": "zhipu-color", "relay/llama-4-maverick": "",
+		"relay/k3": "kimi", "relay/k3-256k": "kimi", "relay/k3.1-pro": "kimi", "relay/k3.1-pro-highspeed": "kimi",
+		"relay/k3s": "", "relay/LLM360/K2-Think": ""}
 	for id, maker := range want {
 		if g, ok := got[id]; !ok || g != maker || editor[id] != maker {
 			t.Errorf("%s: the list's maker %q (listed %v), the editor's %q, want %q", id, g, ok, editor[id], maker)
