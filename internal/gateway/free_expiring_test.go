@@ -122,3 +122,35 @@ func TestGroupPassesAnAccountThatLosesNothingAtTheReset(t *testing.T) {
 		t.Errorf("a losing 50 at the reset: %s, want a,b,c", got)
 	}
 }
+
+// PanXinglin: a group of codearts check-in accounts, each day's 100 credits
+// lost at 00:00:35, renewing on the 19th; beside a raccoon account whose
+// day renews at 00:00:00. Both come to the same hour, but codearts loses
+// its credits then and raccoon only gets its day back, so codearts goes
+// first (#8539).
+func TestFreeExpiringSpendsADailyLapseBeforeARenewalInItsHour(t *testing.T) {
+	old := allowances
+	defer func() { allowances = old }()
+	base := time.Now().Truncate(time.Hour).Add(2 * time.Hour)
+	share := map[string]provider.Allowance{
+		"c": {{Name: "总积分", Used: 31.5, Amount: 1449.05, Of: 4600,
+			Resets: base.Add(7 * 24 * time.Hour), RunsOut: base.Add(35 * time.Second), RunsOutLeft: 100, Outlasts: 1349}},
+		"r": {{Name: "Credits", Used: 10, Resets: base, Span: 24 * time.Hour}},
+	}
+	allowances = func(string) map[string]provider.Allowance { return share }
+	acct := func(agent, user, plan string) candidate {
+		return candidate{p: provider.Provider{ID: agent, Account: &provider.Account{Agent: agent, User: user, Plan: plan}}, model: "m", rest: agent + "#" + user}
+	}
+	g := provider.Provider{ID: provider.GroupPrefix + "checkins", Routing: "expiring"}
+	got, wg := weigh(g, []candidate{acct("raccoon", "r", "Free plan"), acct("codearts", "c", "体验版")}, "m", provider.Chat)
+	if got[0].p.ID != "codearts" {
+		t.Fatalf("free by expiry: %s first, want codearts", got[0].p.ID)
+	}
+	// the Routing page tells it free and when its credits lapse
+	b, _ := json.Marshal(weighed(got[0], g, wg, false, provider.Chat))
+	var row map[string]any
+	_ = json.Unmarshal(b, &row)
+	if row["free"] != true || row["expires"] == nil || row["lapse"] == nil {
+		t.Errorf("the codearts row: %s", b)
+	}
+}

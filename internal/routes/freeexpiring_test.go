@@ -83,3 +83,30 @@ func TestExpiresIsTheSoonest(t *testing.T) {
 		t.Errorf("nothing told: %v", got)
 	}
 }
+
+// PanXinglin: a check-in account's daily credits lapse at 00:00:35, while
+// another account's day renews at 00:00:00. Both come to the same hour,
+// but the first loses 100 credits then and the second only gets its day
+// back, so the first goes first.
+func TestFreeExpiringPutsALapseBeforeARenewalInTheSameHour(t *testing.T) {
+	at := func(day, hour, minute, second int) time.Time {
+		return time.Date(2026, 12, day, hour, minute, second, 0, time.UTC)
+	}
+	codearts := Seat{
+		Key: "codearts", Known: true, FreePlan: true, Used: 31.5,
+		Soon:  []time.Time{at(19, 16, 0, 0)},
+		Lapse: at(2, 16, 0, 35),
+	}
+	raccoon := Seat{
+		Key: "raccoon", Known: true, FreePlan: true, Used: 10,
+		Soon: []time.Time{at(2, 16, 0, 0)},
+	}
+	if got := FreeExpiring.Order("checkins", []Seat{raccoon, codearts}); !slices.Equal(got, []int{1, 0}) {
+		t.Fatalf("a lapse at the same hour as a renewal: %v, want [1 0] (codearts first)", got)
+	}
+	// with no lapse, the renewals order them as they did
+	codearts.Lapse = time.Time{}
+	if got := FreeExpiring.Order("checkins", []Seat{raccoon, codearts}); !slices.Equal(got, []int{0, 1}) {
+		t.Fatalf("no lapse falls back to the renewal: %v, want [0 1]", got)
+	}
+}

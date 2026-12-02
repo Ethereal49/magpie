@@ -673,11 +673,20 @@ func freeAhead(pool string, seats []Seat, paid func(pool string, seats []Seat) [
 
 // soonerLost compares two seats by when what they have left is first
 // lost (Expires), to the hour: the sooner first, one that tells none
-// after one that does; 0 for the same hour, or neither told.
+// after one that does; of the same hour, one whose credits lapse first,
+// the other only renewing; 0 for neither told.
 func soonerLost(a, b Seat) int {
 	x, y := Expires(a).Truncate(time.Hour), Expires(b).Truncate(time.Hour)
 	switch {
 	case x.Equal(y):
+		// the same hour: a lapse is credits lost, a renewal only the
+		// window started again, so what lapses is spent first (#8539)
+		if a.Lapse.IsZero() != b.Lapse.IsZero() {
+			if a.Lapse.IsZero() {
+				return 1
+			}
+			return -1
+		}
 		return 0
 	case x.IsZero():
 		return 1
