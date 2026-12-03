@@ -4824,15 +4824,14 @@ img.nav-ic { border-radius: 3px; object-fit: contain; }
 .val > .pref-pick { max-width: min(230px, 100%); }
 .session-terminal-select:focus-visible, .pref-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .row.pref .segs { flex: none; margin-left: auto; }
-/* a phone-wide window: the sync interval and follow pickers have more
-   options than fit beside their names, so they take the row's width below
-   the name instead of running past its right edge (#8743) */
-@media (max-width: 420px) {
-  .row.pref.sync-picker-row { flex-wrap: wrap; row-gap: 8px; }
-  .row.pref.sync-picker-row > .who { flex-basis: 100%; }
-  .row.pref.sync-picker-row > .val { width: 100%; max-width: none; margin-left: 0; }
-  .row.pref.sync-picker-row .segs { flex-wrap: wrap; max-width: 100%; margin-left: 0; }
-}
+/* the sync interval and follow pickers have more options than fit beside
+   their names in a narrow row: they take the next line instead of running
+   past its right edge, and stay beside the name where there is room (#8743) */
+.row.pref.sync-picker-row { flex-wrap: wrap; row-gap: 8px; }
+/* the name keeps a readable column; when the picker can't join it, it wraps */
+.row.pref.sync-picker-row > .who { flex-basis: 150px; min-width: 0; }
+.row.pref.sync-picker-row > .val { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; }
+.row.pref.sync-picker-row .segs { flex-wrap: wrap; max-width: 100%; margin-left: auto; }
 .proxy-segs { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-left: auto; min-width: 0; max-width: 100%; }
 .proxy-controls, .proxy-auth { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
 .proxy-auth[hidden] { display: none; }

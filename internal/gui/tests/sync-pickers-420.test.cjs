@@ -1,9 +1,9 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
-// At a 420px window, Sync's two pickers (how often it syncs by itself, and
+// At a narrow window, Sync's two pickers (how often it syncs by itself, and
 // whether this computer follows the server) ran past the window: their last
 // options were clipped (yetone/magpie#8743). They now wrap under the row's
-// name as the other narrow settings rows do, and stay beside the name at
-// 600px. In English and German, Chromium and WebKit. The API is faked.
+// name when the row can't hold them, and stay beside the name at 600px.
+// In English and German, Chromium and WebKit. The API is faked.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -52,10 +52,10 @@ function serve(lang) {
 }
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  for (const width of [420, 600]) {
+  for (const width of [420, 440, 600]) {
     for (const lang of ["en", "de"]) {
       const w = (k) => tr(lang, k);
-      test(`${engine} ${width}px ${lang}: Sync's pickers fit and stay beside their names`, async () => {
+      test(`${engine} ${width}px ${lang}: Sync's pickers fit, wrapping under their names when needed`, async () => {
         const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
         const page = await (await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: "reduce" })).newPage();
         const errors = [];
@@ -77,8 +77,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
             const box = await picker.boundingBox();
             assert.ok(box, `${w(name)} has no picker`);
             assert.ok(box.x + box.width <= width + 0.5, `${w(name)} picker ends at ${box.x + box.width}px in a ${width}px window`);
-            if (width === 420) assert.ok(box.y >= nameBox.y + nameBox.height, `${w(name)} picker stays beside its name at 420px`);
-            else assert.ok(box.x >= nameBox.x + nameBox.width, `${w(name)} picker left its name at 600px`);
+            if (width === 420) assert.ok(box.y >= nameBox.y + nameBox.height, `${w(name)} picker did not wrap under its name at 420px`);
+            if (width === 600) assert.ok(box.x >= nameBox.x + nameBox.width, `${w(name)} picker left its name at 600px`);
           }
           assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), "the page scrolls sideways");
         } finally {
