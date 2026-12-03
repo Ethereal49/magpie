@@ -20646,6 +20646,7 @@ async function renderSync(v) {
       segsSay(segs([[0, t("Off")], [3, t("3 min")], [15, t("15 min")], [30, t("30 min")], [60, t("1 hour")]], every, async (m) => {
         renderSync(await api("davsync/auto", { minutes: m || -1 }).catch((x) => ({ ...v, error: x.message })));
       }), [0, 3, 15, 30, 60].map(autoSay)));
+    box.lastElementChild.classList.add("sync-picker-row");
     // following the server (Ramon317317 on X)
     const follows = !!v.followServer;
     row(t("This computer"), follows
@@ -20656,6 +20657,7 @@ async function renderSync(v) {
         renderSync(await api("davsync/follow-server", { on: m === "follow" }).catch((x) => ({ ...v, error: x.message })));
         refreshAfterSync();
       })).classList.add("wraps", "sync-follows");
+    box.lastElementChild.classList.add("sync-picker-row");
     row(t("Restore from the server"), t("This computer's setup becomes the one on the server. What is here now is kept first, to undo."),
       btn(t("Restore…"), () => syncFile("askRestore", v, parts)));
   }
