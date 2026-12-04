@@ -200,6 +200,53 @@ export function connect() { throw new Error("no gateway for me"); }`,
 	}
 }
 
+// A plugin's agent may take a client's id, and one of its aliases: others
+// are names the gateway draws requests by, not agents magpie sets up
+// (#8897).
+func TestPluggedTakesAnOthersID(t *testing.T) {
+	pluggedHome(t,
+		`export const agent = { id: "hindsight", name: "Hindsight", config: "~/.hindsight.json", model: "m" };`,
+		`export const agent = { id: "hindsight-agent", name: "Hindsight Agent", config: "~/.hindsight-agent.json", model: "m" };`,
+	)
+	if errs := PluginErrors(); len(errs) != 0 {
+		t.Fatalf("a label client refused the agent: %v", errs)
+	}
+	for _, id := range []string{"hindsight", "hindsight-agent"} {
+		a, err := Find(id)
+		if err != nil || a == nil || a.Plugin == "" {
+			t.Fatalf("%s: %+v, %v", id, a, err)
+		}
+	}
+}
+
+// A plugin's agent whose id is a client's is listed once, as the client:
+// two rows of one id would draw two names and logos for a request (#8897).
+func TestClientsListAnOthersIDOnce(t *testing.T) {
+	pluggedHome(t,
+		`export const agent = { id: "hindsight", name: "Hindsight Tracker", config: "~/.hindsight.json", model: "m" };`,
+	)
+	var got []string
+	for _, a := range Clients() {
+		if a.ID == "hindsight" {
+			got = append(got, a.Name+" plugin="+a.Plugin)
+		}
+	}
+	if len(got) != 1 || got[0] != "Hindsight plugin=" {
+		t.Fatalf("hindsight: %v", got)
+	}
+}
+
+// A built-in's alias is still a name magpie sets up: a plugin's agent may
+// not take it (#8897).
+func TestPluggedRefusedBuiltinAlias(t *testing.T) {
+	pluggedHome(t,
+		`export const agent = { id: "cursor-agent", config: "~/.cursor-agent.json", model: "m" };`,
+	)
+	if errs := PluginErrors(); len(errs) == 0 {
+		t.Fatal("a plugin took a built-in's alias")
+	}
+}
+
 func containsOption(opts []Option, v string) bool {
 	for _, o := range opts {
 		if o.Value == v {

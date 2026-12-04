@@ -89,7 +89,9 @@ func PluginAgentOf(spec string) string {
 }
 
 // pluggedAgents are the agents plugins add, but one whose id or alias is
-// one of builtin's, which errs (when not nil) says.
+// one of builtin's, which errs (when not nil) says. The clients in others
+// are not agents magpie sets up, so a plugin may take one of their ids
+// (#8897).
 func pluggedAgents(home string, builtin []*Agent, errs map[string]string) []*Agent {
 	list, lerrs := agentplug.List()
 	for k, v := range lerrs {
@@ -101,7 +103,7 @@ func pluggedAgents(home string, builtin []*Agent, errs map[string]string) []*Age
 		return nil
 	}
 	taken := map[string]bool{magpieID: true}
-	for _, a := range append(builtin, others...) {
+	for _, a := range builtin {
 		taken[a.ID] = true
 		for _, al := range a.Aliases {
 			taken[al] = true

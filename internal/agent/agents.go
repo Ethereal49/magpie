@@ -295,12 +295,18 @@ var others = []*Agent{
 func Clients() []*Agent { return ClientsIn(local()) }
 
 // ClientsIn is Clients among all, a list of All() the caller has built
-// already.
+// already. An agent whose id is one of others' is listed once, as the
+// client it shares the id with: the views draw a request's client, and
+// that client's name and logo are the ones in others (#8897).
 func ClientsIn(all []*Agent) []*Agent {
-	var out []*Agent
+	labelled := make(map[string]bool, len(others))
+	for _, a := range others {
+		labelled[a.ID] = true
+	}
+	out := make([]*Agent, 0, len(all)+len(others))
 	for _, a := range all {
 		// a WSL agent's requests are its Windows twin's by their UA
-		if a.WSL == "" && !a.Nested {
+		if a.WSL == "" && !a.Nested && !labelled[a.ID] {
 			out = append(out, a)
 		}
 	}

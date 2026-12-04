@@ -60,7 +60,8 @@ func UnwirePlugin(spec string) error {
 
 // pluggedOff is the agent of a plugin that isn't listed (switched off, or
 // its list not read again yet), its module read as it is; nil when it adds
-// none, its module doesn't load, or its id is one of magpie's own agents'.
+// none, its module doesn't load, or its id is one of magpie's own agents'
+// (not one of the clients in others, #8897).
 func pluggedOff(spec string) *Agent {
 	file, _ := plugin.Agent(plugin.Target(spec))
 	if file == "" {
@@ -71,7 +72,7 @@ func pluggedOff(spec string) *Agent {
 		return nil
 	}
 	home, cfg := homes()
-	for _, b := range append(builtins(home, cfg), others...) {
+	for _, b := range builtins(home, cfg) {
 		if (b.ID == p.Desc.ID || slices.Contains(b.Aliases, p.Desc.ID)) && !movesTo(b.ID, p) {
 			return nil
 		}

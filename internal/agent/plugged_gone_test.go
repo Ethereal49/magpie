@@ -109,6 +109,39 @@ func TestPluginOffPutsItsAgentBack(t *testing.T) {
 	}
 }
 
+// hindsightGoneSrc is a plugin's agent whose id a client also has (#8897).
+const hindsightGoneSrc = `
+export const agent = { id: "hindsight", name: "Hindsight", config: "~/.hindsight.json", model: "model" };
+`
+
+// A plugin's agent whose id is a client's is put back with the plugin
+// off, and `magpie hindsight default` names the plugin rather than
+// "unknown agent" (#8897).
+func TestPluginOffPutsAClientIDAgentBack(t *testing.T) {
+	home := pluggedHome(t, hindsightGoneSrc)
+	path := filepath.Join(home, ".hindsight.json")
+	mine := `{"model":"mine"}`
+	if err := os.WriteFile(path, []byte(mine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a, err := Find("hindsight")
+	if err != nil {
+		t.Fatal(err)
+	}
+	setUpInMagpie(a.ID)
+	if err := a.Field("model").Set("magpie/deepseek/pro"); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.SetPluginOff(context.Background(), a.Plugin, true); err != nil {
+		t.Fatal(err)
+	}
+	fileAsMine(t, path, mine)
+	agentplug.Reload()
+	if g, ok, err := RestoreGone("hindsight"); !ok || err != nil || g.PluginOff != "Hindsight" {
+		t.Fatalf("hindsight default with its plugin off: %+v, %v, %v", g, ok, err)
+	}
+}
+
 // Removing it does the same.
 func TestPluginRemovePutsItsAgentBack(t *testing.T) {
 	path, spec := kiloWired(t)
